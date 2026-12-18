@@ -2,6 +2,10 @@
 
 A two-screen Android app for recording shop visits during a route. Built with Flutter and Codex. Each visit has a shop name, one of four outcomes, an optional note, an optional shop-front photo and an automatic timestamp.
 
+## Demo
+
+[Watch the screen recording](screen_record.mp4)
+
 ## Run
 
 Use Flutter 3.50.3 (Dart 3.14.3), a configured Android SDK and one running Android emulator or USB-connected device. From the repository root run **`flutter run`**. The first build needs internet for dependencies. No account, server or API key is needed.
