@@ -10,8 +10,9 @@ class Recorder implements Visits {
     String shop,
     String outcome,
     String note,
-    DateTime time,
-  ) async {
+    DateTime time, {
+    String? photo,
+  }) async {
     calls.add([shop, outcome, note]);
     return 1;
   }
@@ -41,6 +42,8 @@ void main() {
         ),
       );
       await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Save visit'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save visit'));
       await tester.pumpAndSettle();

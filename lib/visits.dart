@@ -9,10 +9,13 @@ class Visits {
     final db = await factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 1,
+        version: 2,
+        onUpgrade: (db, oldVersion, newVersion) async {
+          await db.execute('ALTER TABLE visits ADD COLUMN photo TEXT');
+        },
         onCreate: (db, _) async {
           await db.execute(
-            'CREATE TABLE visits(id INTEGER PRIMARY KEY AUTOINCREMENT, shop TEXT NOT NULL, outcome TEXT NOT NULL, note TEXT NOT NULL, time INTEGER NOT NULL, synced INTEGER NOT NULL DEFAULT 0)',
+            'CREATE TABLE visits(id INTEGER PRIMARY KEY AUTOINCREMENT, shop TEXT NOT NULL, outcome TEXT NOT NULL, note TEXT NOT NULL, time INTEGER NOT NULL, photo TEXT, synced INTEGER NOT NULL DEFAULT 0)',
           );
           await db.execute(
             'CREATE TABLE receipts(id INTEGER PRIMARY KEY, payload TEXT NOT NULL)',
@@ -23,13 +26,19 @@ class Visits {
     return Visits(db);
   }
 
-  Future<int> save(String shop, String outcome, String note, DateTime time) =>
-      db.insert('visits', {
-        'shop': shop,
-        'outcome': outcome,
-        'note': note,
-        'time': time.millisecondsSinceEpoch,
-      });
+  Future<int> save(
+    String shop,
+    String outcome,
+    String note,
+    DateTime time, {
+    String? photo,
+  }) => db.insert('visits', {
+    'shop': shop,
+    'photo': photo,
+    'outcome': outcome,
+    'note': note,
+    'time': time.millisecondsSinceEpoch,
+  });
   Future<List<Row>> today(DateTime now) => db.query(
     'visits',
     where: 'time >= ? AND time < ?',

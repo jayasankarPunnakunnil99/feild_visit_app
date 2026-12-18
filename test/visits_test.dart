@@ -7,6 +7,34 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 void main() {
   sqfliteFfiInit();
   final now = DateTime(2026, 12, 18, 12);
+  test('photo stays attached across failure, restart and retry', () async {
+    final dir = await Directory.systemTemp.createTemp();
+    final path = dir.path + '/photo.db';
+    var store = await Visits.open(databaseFactoryFfi, path);
+    const photo =
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
+    final id = await store.save('Market', 'Closed', '', now, photo: photo);
+    var attempts = 0;
+    Future<void> send(Map<String, Object?> row) async {
+      attempts++;
+      expect(row['id'], id);
+      expect(row['photo'], photo);
+      if (attempts == 1) throw const SocketException('lost signal');
+    }
+
+    await store.sync(send);
+    await store.db.close();
+    store = await Visits.open(databaseFactoryFfi, path);
+    final pending = (await store.today(now)).single;
+    expect(pending['synced'], 0);
+    expect(pending['photo'], photo);
+    await store.sync(send);
+    await store.sync(send);
+    expect(attempts, 2);
+    expect((await store.today(now)).single['synced'], 1);
+    await store.db.close();
+    await dir.delete(recursive: true);
+  });
   test(
     'failed delivery survives reopening and successful delivery stops retries',
     () async {

@@ -1,3 +1,5 @@
+import 'package:image_picker/image_picker.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -343,6 +345,7 @@ class VisitCard extends StatelessWidget {
               ),
             ],
           ),
+          if (visit['photo'] case final String encoded) ShopPhoto(encoded),
           if (visit['note'] != '')
             Padding(
               padding: const EdgeInsets.only(top: 10),
@@ -364,7 +367,39 @@ class LogVisit extends StatefulWidget {
 class _LogVisitState extends State<LogVisit> {
   final shop = TextEditingController(), note = TextEditingController();
   String? outcome, problem;
-  bool saving = false;
+  bool saving = false, picking = false;
+  String? photo;
+  Future<void> pick(ImageSource source) async {
+    setState(() {
+      picking = true;
+      problem = null;
+    });
+    try {
+      final file = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 1280,
+        maxHeight: 1280,
+        imageQuality: 78,
+      );
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      if (!mounted) return;
+      if (bytes.length > 1048576) {
+        setState(() => problem = 'Choose a smaller photo (up to 1 MB).');
+        return;
+      }
+      setState(() => photo = base64Encode(bytes));
+    } on Exception {
+      if (mounted)
+        setState(
+          () => problem =
+              'Couldn’t open the photo. Try again or save without it.',
+        );
+    } finally {
+      if (mounted) setState(() => picking = false);
+    }
+  }
+
   @override
   void dispose() {
     shop.dispose();
@@ -385,6 +420,7 @@ class _LogVisitState extends State<LogVisit> {
         outcome!,
         note.text.trim(),
         DateTime.now(),
+        photo: photo,
       );
       if (mounted) Navigator.pop(context, true);
     } on Exception {
@@ -452,6 +488,39 @@ class _LogVisitState extends State<LogVisit> {
                 border: OutlineInputBorder(),
               ),
             ),
+
+            const SizedBox(height: 16),
+            const Text(
+              'Shop front (optional)',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            if (photo != null) ShopPhoto(photo!),
+            Wrap(
+              children: [
+                TextButton.icon(
+                  onPressed: saving || picking
+                      ? null
+                      : () => pick(ImageSource.camera),
+                  icon: const Icon(Icons.photo_camera_outlined),
+                  label: const Text('Camera'),
+                ),
+                TextButton.icon(
+                  onPressed: saving || picking
+                      ? null
+                      : () => pick(ImageSource.gallery),
+                  icon: const Icon(Icons.photo_library_outlined),
+                  label: const Text('Gallery'),
+                ),
+                if (photo != null)
+                  IconButton(
+                    tooltip: 'Remove photo',
+                    onPressed: saving || picking
+                        ? null
+                        : () => setState(() => photo = null),
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+              ],
+            ),
             if (problem != null)
               Text(
                 problem!,
@@ -459,7 +528,7 @@ class _LogVisitState extends State<LogVisit> {
               ),
             const SizedBox(height: 24),
             FilledButton(
-              onPressed: saving ? null : save,
+              onPressed: saving || picking ? null : save,
               child: Text(saving ? 'Saving…' : 'Save visit'),
             ),
             const SizedBox(height: 12),
@@ -469,6 +538,27 @@ class _LogVisitState extends State<LogVisit> {
             ),
           ],
         ),
+      ),
+    ),
+  );
+}
+
+class ShopPhoto extends StatelessWidget {
+  final String encoded;
+  const ShopPhoto(this.encoded, {super.key});
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Image.memory(
+        base64Decode(encoded),
+        semanticLabel: 'Shop front',
+        width: double.infinity,
+        height: 180,
+        fit: BoxFit.contain,
+        cacheWidth: 720,
+        errorBuilder: (_, e, s) => const Text('Photo unavailable'),
       ),
     ),
   );
