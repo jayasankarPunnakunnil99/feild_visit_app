@@ -390,11 +390,12 @@ class _LogVisitState extends State<LogVisit> {
       }
       setState(() => photo = base64Encode(bytes));
     } on Exception {
-      if (mounted)
+      if (mounted) {
         setState(
           () => problem =
               'Couldn’t open the photo. Try again or save without it.',
         );
+      }
     } finally {
       if (mounted) setState(() => picking = false);
     }

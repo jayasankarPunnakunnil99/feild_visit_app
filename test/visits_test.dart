@@ -9,7 +9,7 @@ void main() {
   final now = DateTime(2026, 12, 18, 12);
   test('photo stays attached across failure, restart and retry', () async {
     final dir = await Directory.systemTemp.createTemp();
-    final path = dir.path + '/photo.db';
+    final path = '${dir.path}/photo.db';
     var store = await Visits.open(databaseFactoryFfi, path);
     const photo =
         'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
